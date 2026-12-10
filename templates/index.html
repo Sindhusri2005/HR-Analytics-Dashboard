@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR Analytics Studio — Dynamic Workforce Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 3v18h18" />
+            <rect x="7" y="10" width="3" height="7" rx="1" />
+            <rect x="12" y="6" width="3" height="11" rx="1" />
+            <rect x="17" y="13" width="3" height="4" rx="1" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">HR Analytics</div>
+          <div class="brand-subtitle">Dynamic BI Studio</div>
+        </div>
+      </div>
+
+      <!-- Active Workbook Card -->
+      <div class="sidebar-card">
+        <div class="sidebar-card-header">
+          <span class="sidebar-label">Active Workbook</span>
+          <span id="fileStatusBadge" class="status-pill status-idle">No File</span>
+        </div>
+        <div id="activeFileName" class="active-filename">Upload .xlsx or .xlsm to start</div>
+
+        <div id="sheetSelectorWrap" class="sheet-selector hidden">
+          <label for="sheetSelect" class="field-label">Worksheet</label>
+          <select id="sheetSelect" class="form-select"></select>
+        </div>
+
+        <button id="sidebarUploadBtn" type="button" class="btn btn-primary btn-full">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span id="sidebarUploadBtnText">Upload Excel File</span>
+        </button>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="sidebar-nav" aria-label="Dashboard Sections">
+        <a href="#overviewSection" class="nav-link active">Overview &amp; KPIs</a>
+        <a href="#chartsSection" class="nav-link">Visualizations</a>
+        <a href="#mappingSection" class="nav-link">Column Mapping</a>
+        <a href="#previewSection" class="nav-link">Data Quality &amp; Preview</a>
+      </nav>
+
+      <!-- Filters Panel -->
+      <div id="filtersPanel" class="filters-panel disabled-panel">
+        <div class="filters-header">
+          <span class="sidebar-label">Interactive Filters</span>
+          <button id="resetFiltersBtn" type="button" class="btn-link" disabled>Reset</button>
+        </div>
+
+        <div class="filter-group">
+          <label for="searchInput" class="field-label">Search Employee</label>
+          <input
+            id="searchInput"
+            type="text"
+            class="form-input"
+            placeholder="Name, ID, role, dept..."
+            disabled
+          />
+        </div>
+
+        <div class="filter-group">
+          <label for="deptFilter" class="field-label">Department</label>
+          <select id="deptFilter" class="form-select" disabled>
+            <option value="all">All Departments</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="genderFilter" class="field-label">Gender</label>
+          <select id="genderFilter" class="form-select" disabled>
+            <option value="all">All Genders</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="roleFilter" class="field-label">Job Role</label>
+          <select id="roleFilter" class="form-select" disabled>
+            <option value="all">All Job Roles</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label class="field-label">
+            Age Range <span id="ageRangeHint" class="hint-text"></span>
+          </label>
+          <div class="age-inputs">
+            <input
+              id="ageMinInput"
+              type="number"
+              class="form-input"
+              placeholder="Min"
+              disabled
+            />
+            <span class="age-sep">to</span>
+            <input
+              id="ageMaxInput"
+              type="number"
+              class="form-input"
+              placeholder="Max"
+              disabled
+            />
+          </div>
+        </div>
+
+        <button id="exportExcelBtn" type="button" class="btn btn-secondary btn-full" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          Download Filtered Excel
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" type="button" class="icon-btn mobile-only" aria-label="Toggle menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+          <div>
+            <h1 class="page-title">Workforce Analytics Dashboard</h1>
+            <p id="topbarSubtitle" class="page-subtitle">
+              100% dynamic analytics powered exclusively by your uploaded Excel workbook
+            </p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <span id="recordCountPill" class="record-pill hidden">0 / 0 employees</span>
+          <button id="toggleMappingBtn" type="button" class="btn btn-outline hidden">
+            Map Columns
+          </button>
+          <button id="topExportBtn" type="button" class="btn btn-primary hidden">
+            Export .xlsx
+          </button>
+        </div>
+      </header>
+
+      <!-- Global Error Banner -->
+      <div id="errorBanner" class="alert-banner alert-error hidden" role="alert">
+        <div class="alert-content">
+          <strong>Error:</strong>
+          <span id="errorMessage"></span>
+        </div>
+        <button id="closeErrorBtn" type="button" class="alert-close" aria-label="Dismiss error">&times;</button>
+      </div>
+
+      <!-- Uncertain Mapping Banner -->
+      <div id="mappingNoticeBanner" class="alert-banner alert-warning hidden">
+        <div class="alert-content">
+          <strong>Column Detection Notice:</strong>
+          <span id="mappingNoticeText"></span>
+        </div>
+        <button id="openMappingFromBanner" type="button" class="btn btn-sm btn-warning">
+          Review Mapping
+        </button>
+      </div>
+
+      <!-- Hidden File Input -->
+      <input id="excelFileInput" type="file" accept=".xlsx,.xlsm" class="hidden" />
+
+      <!-- Upload Hero / Empty State -->
+      <section id="uploadHeroSection" class="upload-hero">
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload Excel file">
+          <div class="drop-icon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <path d="M12 18v-6" />
+              <path d="M9 15l3-3 3 3" />
+            </svg>
+          </div>
+          <h2 class="drop-title">Drop your employee Excel workbook here</h2>
+          <p class="drop-desc">
+            Supports <strong>.xlsx</strong> and <strong>.xlsm</strong> files with any column naming or multiple worksheets.
+            No hardcoded data — every KPI and chart is generated live from your file.
+          </p>
+          <div class="drop-actions">
+            <button id="browseFileBtn" type="button" class="btn btn-primary">
+              Choose Excel File
+            </button>
+            <button id="cancelNewUploadBtn" type="button" class="btn btn-outline hidden">
+              Back to Current Dashboard
+            </button>
+          </div>
+          <div class="feature-chips">
+            <span>Auto Column Detection</span>
+            <span>Manual Mapping Fallback</span>
+            <span>Multi-Sheet Support</span>
+            <span>Interactive Filters &amp; Export</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Dashboard Content -->
+      <main id="dashboardContent" class="dashboard-content hidden">
+        <!-- Column Mapping Section -->
+        <section id="mappingSection" class="card section-card hidden">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Dynamic Column Mapping</h2>
+              <p class="section-subtitle">
+                Verify or override how your Excel columns map to HR analytics metrics.
+              </p>
+            </div>
+            <div class="section-actions">
+              <button id="closeMappingBtn" type="button" class="btn btn-outline btn-sm">Collapse</button>
+              <button id="applyMappingBtn" type="button" class="btn btn-primary btn-sm">
+                Apply Mapping
+              </button>
+            </div>
+          </div>
+          <div id="mappingGrid" class="mapping-grid"></div>
+        </section>
+
+        <!-- Overview & KPI Cards -->
+        <section id="overviewSection" class="dashboard-section">
+          <div class="section-header-plain">
+            <div>
+              <h2 class="section-title">Executive Overview</h2>
+              <p class="section-subtitle">
+                Metrics computed dynamically from mapped columns in the active worksheet
+              </p>
+            </div>
+            <div id="activeFilterChips" class="active-filter-chips"></div>
+          </div>
+          <div id="kpiGrid" class="kpi-grid"></div>
+        </section>
+
+        <!-- Dynamic Charts -->
+        <section id="chartsSection" class="dashboard-section">
+          <div class="section-header-plain">
+            <div>
+              <h2 class="section-title">Dynamic Workforce Visualizations</h2>
+              <p class="section-subtitle">
+                Charts adapt automatically to available columns, data types, and active filters
+              </p>
+            </div>
+          </div>
+          <div id="chartsEmptyState" class="empty-card hidden">
+            <h3>No Visualizations Available for Current Selection</h3>
+            <p id="chartsEmptyText">
+              Try resetting your filters or mapping columns in the Column Mapping panel.
+            </p>
+          </div>
+          <div id="chartsGrid" class="charts-grid"></div>
+        </section>
+
+        <!-- Data Quality & Preview Table -->
+        <section id="previewSection" class="card section-card">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Data Quality &amp; Worksheet Preview</h2>
+              <p id="previewSubtitle" class="section-subtitle">
+                Showing detected columns and the first 10 filtered rows
+              </p>
+            </div>
+          </div>
+
+          <div id="qualityMetrics" class="quality-strip"></div>
+
+          <div class="columns-overview">
+            <h3 class="subsection-title">Detected Columns &amp; Types</h3>
+            <div id="columnChips" class="column-chips"></div>
+          </div>
+
+          <div class="table-wrapper">
+            <table id="previewTable" class="data-table">
+              <thead id="previewThead"></thead>
+              <tbody id="previewTbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay hidden" aria-live="polite">
+      <div class="loading-box">
+        <div class="spinner"></div>
+        <div id="loadingText" class="loading-text">Processing Excel workbook...</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
